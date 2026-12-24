@@ -1,6 +1,8 @@
 import json
 import os
 from collections import defaultdict
+from src.common.embeddings import embed
+from src.config import INDEX_DIR
 
 import chromadb
 from openai import OpenAI
@@ -86,11 +88,6 @@ def build_maps(tables, fks):
     return schema_map, dict(relations)
 
 
-def embed(texts):
-    response = client.embeddings.create(model=EMBED_MODEL, input=texts)
-    return [item.embedding for item in response.data]
-
-
 def main():
     export = load_export()
     chunks, tables, fks = build_chunks(export)
@@ -108,7 +105,7 @@ def main():
     )
 
     for name, data in [("chunks", chunks), ("schema_map", schema_map), ("relations", relations)]:
-        with open(f"index/{name}.json", "w", encoding="utf-8") as f:
+        with open(f"{INDEX_DIR}/{name}.json", "w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False, indent=2)
 
     print(f"Indexed {len(chunks)} chunks into Chroma, size of first vector: {len(embed(['test'])[0])}")
