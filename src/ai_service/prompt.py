@@ -8,6 +8,8 @@ Rules:
 
 
 def build_messages(question, chunks, previous_code=None, errors=None):
+    """Build messages for the AI model based on the question, context chunks, and any previous code or errors.
+    returns a list [{"role": "system", "content": RULES}, {"role": "user", "content": user}]"""
     context = "\n\n".join(c["text"] for c in chunks)
     user = f"CONTEXT:\n{context}\n\nQUESTION:\n{question}"
     if errors:

@@ -1,0 +1,12 @@
+{"time": "2026-12-27T19:30:47+00:00", "user": "hasan", "route": "local", "reason": "local ok", "redactions": 0, "attempts": 1, "latency_s": 18.98}
+{"time": "2026-12-27T20:23:48+00:00", "user": "hasan", "route": "cloud", "reason": "local failed and policy allows cloud", "redactions": 0, "attempts": 3, "latency_s": 36.04}
+{"time": "2026-12-27T20:36:07+00:00", "user": "hasan", "route": "local", "reason": "local ok", "redactions": 0, "attempts": 2, "latency_s": 11.9}
+{"time": "2026-12-27T20:43:39+00:00", "user": "hasan", "route": "local", "reason": "patient data must stay local", "redactions": 0, "attempts": 2, "latency_s": 13.54}
+{"time": "2026-12-27T20:45:34+00:00", "user": "hasan", "route": "rejected", "reason": "secrets in request", "redactions": 0, "attempts": 0, "latency_s": 0.0}
+{"time": "2026-12-27T20:46:01+00:00", "user": "hasan", "route": "rejected", "reason": "secrets in request", "redactions": 0, "attempts": 0, "latency_s": 0.0}
+{"time": "2026-12-27T20:49:54+00:00", "user": "hasan", "route": "cloud", "reason": "local failed and policy allows cloud", "redactions": 2, "attempts": 2, "latency_s": 34.22}
+{"time": "2026-12-27T21:22:10+00:00", "user": "hasan", "route": "cloud", "reason": "local failed and policy allows cloud", "redactions": 0, "attempts": 2, "latency_s": 36.43}
+{"time": "2026-12-27T21:31:03+00:00", "user": "hasan", "route": "local", "reason": "local ok", "redactions": 0, "attempts": 2, "latency_s": 20.45}
+{"time": "2026-12-27T21:34:28+00:00", "user": "hasan", "route": "local", "reason": "patient data must stay local", "redactions": 0, "attempts": 2, "latency_s": 8.73}
+{"time": "2026-12-27T21:43:05+00:00", "user": "hasan", "route": "rejected", "reason": "secrets in request", "redactions": 0, "attempts": 0, "latency_s": 0.0}
+{"time": "2026-12-27T21:44:33+00:00", "user": "hasan", "route": "cloud", "reason": "developer asked for a stronger model and policy allows cloud", "redactions": 2, "attempts": 1, "latency_s": 45.68}

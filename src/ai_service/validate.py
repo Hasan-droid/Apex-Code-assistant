@@ -21,6 +21,7 @@ def validate(code, allowed):
 
     errors = []
     known_columns = set()
+    aliases = {}
     for statement in statements:
         if statement is None:
             continue
@@ -28,14 +29,16 @@ def validate(code, allowed):
             name, schema = table.name.upper(), table.db.upper()
             # get the full table name from the allowed_map if it ends with the table name (to handle cases where schema is not provided)
             matches = [full for full in allowed_map if full.endswith("." + name)]
-            # add the clean table name to the known_columns if it exists in the allowed_map
+            # schema written and table exists in an allowed schema: accept it and collect its columns
             if schema and f"{schema}.{name}" in allowed_map:
                 # add the columns of the table to the known_columns set
                 known_columns.update(allowed_map[f"{schema}.{name}"])
+                aliases[table.alias_or_name.upper()] = f"{schema}.{name}"
                 # no schema written, but the table exists in an allowed schema: ask to write the qualified name
             elif not schema and matches:
                 errors.append(f"Write table {name} with its schema: {matches[0]}.")
                 known_columns.update(allowed_map[matches[0]])
+                aliases[table.alias_or_name.upper()] = matches[0]
             else:
                 errors.append(f"Table {name} does not exist or is not allowed. Available: {', '.join(allowed_map)}.")
                 
@@ -44,7 +47,10 @@ def validate(code, allowed):
             col = column.name.upper()
             if col in IGNORED or col.startswith(("P_", "V_")):
                 continue
-            if col not in known_columns:
+            owner_table = aliases.get(column.table.upper()) if column.table else None
+            if owner_table and col not in allowed_map[owner_table]:
+                errors.append(f"Column {col} does not exist in {owner_table}.")
+            elif not owner_table and col not in known_columns:
                 errors.append(f"Column {col} does not exist in the tables you used.")
 
     return list(dict.fromkeys(errors))

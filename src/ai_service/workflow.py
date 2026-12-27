@@ -69,6 +69,9 @@ app = graph.compile()
 
 
 def run(question, allowed):
+    """ Run the workflow to generate code for a given question and allowed schemas.
+    Returns a dict with keys: code, errors, status, attempts, chunks.
+    """
     result = app.invoke({"question": question, "allowed": allowed})
     return {"code": result["code"], "status": result["status"], "attempts": result["attempts"],
             "context": [c["id"] for c in result["chunks"]], "errors": result["errors"]}

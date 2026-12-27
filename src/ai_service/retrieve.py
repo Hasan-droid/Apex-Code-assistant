@@ -66,7 +66,7 @@ def expand_fk(ids, allowed):
     return expanded
 
 
-def retrieve(question, allowed, top_k=2):
+def retrieve(question, allowed, top_k=3):
     fused = rrf([bm25_search(question, allowed), vector_search(question, allowed)])
     ids = expand_fk(fused[:top_k], allowed)
     by_id = {c["id"]: c for c in CHUNKS}
