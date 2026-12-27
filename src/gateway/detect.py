@@ -14,3 +14,14 @@ def has_secrets(text):
 
 def has_patient_data(text):
     return bool(NATIONAL_ID.search(text))
+
+PLACEHOLDER = re.compile(r"\b(?:EMAIL|HOST)_\d+\b")
+
+
+def is_risky(code):
+    upper = code.upper()
+    if re.search(r"\b(DROP|TRUNCATE|GRANT)\b", upper):
+        return True
+    if re.search(r"\b(DELETE|UPDATE)\b", upper) and "WHERE" not in upper:
+        return True
+    return False
