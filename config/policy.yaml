@@ -1,0 +1,10 @@
+cloud:
+  enabled: true                       # demo only, to show case 4. Production default: false
+  allowed_roles: [senior_developer]
+patient_data:
+  allow_cloud: false
+block_secrets: true
+max_request_chars: 4000
+redaction:
+  emails: true
+  hosts: true
