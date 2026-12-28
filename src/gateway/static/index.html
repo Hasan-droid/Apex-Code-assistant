@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>APEX AI Service - Demo</title>
+<style>
+  body{font-family:system-ui,Segoe UI,Arial,sans-serif;background:#f6f7f9;color:#1d1d1f;margin:0;padding:24px}
+  .wrap{max-width:1200px;margin:auto}
+  h1{font-size:20px;font-weight:600;margin:0 0 16px}
+  .card{background:#fff;border:1px solid #e3e5e8;border-radius:12px;padding:16px;margin-bottom:14px}
+  .bar{display:flex;flex-wrap:wrap;gap:18px;align-items:center;margin-bottom:12px}
+  .lb{font-size:12px;color:#6b7280;margin:6px 0 4px}
+  .chip{display:inline-block;font-size:12px;padding:3px 8px;border-radius:6px;margin:2px 4px 2px 0}
+  .ok{background:#e7f6ec;color:#1f7a3d}.bad{background:#fdecec;color:#b42318}
+  .inf{background:#e8f0fd;color:#1d4fb8}.neu{background:#f0f1f3;color:#6b7280}.wr{background:#fff4d6;color:#8a5a00}
+  pre{font-family:Consolas,monospace;font-size:13px;background:#f3f4f6;border-radius:8px;padding:12px;white-space:pre-wrap;line-height:1.5;min-height:60px;margin:8px 0}
+  mark{background:#ffe08a;border-radius:3px;padding:0 2px}
+  .row{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;padding:6px 0;border-top:1px solid #eef0f2}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .title{font-weight:600;font-size:15px}
+  .sw{width:44px;height:24px;border-radius:12px;background:#22a35a;position:relative;cursor:pointer;border:none;padding:0}
+  .sw span{position:absolute;top:3px;left:23px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s}
+  .sw.off{background:#c4c7cc}.sw.off span{left:3px}
+  button.b{font-size:13px;padding:7px 12px;border:1px solid #cfd3d8;background:#fff;border-radius:8px;cursor:pointer}
+  button.b:hover{background:#f3f4f6}
+  button.send{background:#1d1d1f;color:#fff;border-color:#1d1d1f}
+  input.q{flex:1;font-size:14px;padding:9px 12px;border:1px solid #cfd3d8;border-radius:8px}
+  table{width:100%;font-size:13px;border-collapse:collapse}
+  td,th{padding:6px;border-top:1px solid #eef0f2;text-align:left}
+  th{color:#6b7280;font-weight:500}
+  .active{border:2px solid #2f6fed}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>APEX AI Service · Demo</h1>
+
+  <!-- Controls -->
+  <div class="card">
+    <div class="bar">
+      <div style="display:flex;align-items:center;gap:8px">
+        <button class="sw" id="sw" role="switch" aria-checked="true"><span></span></button>
+        <b>AI service</b>
+        <span id="swLabel" class="chip ok">Gateway :8080</span>
+      </div>
+      <label>User
+        <select id="user">
+          <option value="dev-hasan">dev-hasan (senior)</option>
+          <option value="dev-sara">dev-sara (developer)</option>
+        </select>
+      </label>
+      <label><input type="checkbox" id="escalate"> Try stronger model (escalate)</label>
+    </div>
+    <div class="bar" style="gap:8px">
+      <button class="b" onclick="loadCase(1)">1 · Normal question</button>
+      <button class="b" onclick="loadCase(2)">2 · Patient national ID</button>
+      <button class="b" onclick="loadCase(3)">3 · Password in prompt</button>
+      <button class="b" onclick="loadCase(4)">4 · Host + email</button>
+    </div>
+    <div style="display:flex;gap:8px">
+      <input class="q" id="question" placeholder="Ask for PL/SQL code...">
+      <button class="b send" id="sendBtn" onclick="send()">Send</button>
+    </div>
+  </div>
+
+  <!-- Results -->
+  <div class="grid">
+    <div class="card" id="ollamaCard">
+      <div class="row" style="border:none"><span class="title">Ollama direct</span><span class="lb" id="oMeta">-</span></div>
+      <pre id="oCode">No result yet.</pre>
+      <div class="lb">Checked afterwards by the same validator</div>
+      <div id="oChecks"><span class="chip neu">not checked</span></div>
+      <div class="row"><span>Schema context</span><span class="chip neu">none</span></div>
+      <div class="row"><span>Self-correction</span><span class="chip neu">none</span></div>
+      <div class="row"><span>Policy / redaction</span><span class="chip neu">none</span></div>
+      <div class="row"><span>Audit</span><span class="chip neu">not logged</span></div>
+    </div>
+
+    <div class="card active" id="gwCard">
+      <div class="row" style="border:none"><span class="title">AI service</span><span class="lb" id="gMeta">-</span></div>
+      <pre id="gCode">No result yet.</pre>
+      <div id="gChecks"><span class="chip neu">not run</span></div>
+      <div class="row"><span>Schema context (RAG)</span><span id="gContext"><span class="chip neu">-</span></span></div>
+      <div class="row"><span>Route</span><span id="gRoute"><span class="chip neu">-</span></span></div>
+      <div class="row"><span>Policy</span><span id="gReason" style="font-size:12px;color:#6b7280">-</span></div>
+      <div class="row"><span>What the cloud saw</span><span id="gCloud"><span class="chip neu">nothing sent</span></span></div>
+      <div class="row"><span>Output filter</span><span id="gFilter"><span class="chip neu">-</span></span></div>
+    </div>
+  </div>
+
+  <!-- Cloud view (case 4 only) -->
+  <div class="card hidden" id="cloudCard">
+    <div class="title">What the cloud saw</div>
+    <pre id="cloudText"></pre>
+    <span id="cloudChips"></span>
+  </div>
+
+  <!-- Audit -->
+  <div class="card">
+    <div class="row" style="border:none">
+      <span class="title">Audit log · last 4</span>
+      <button class="b" onclick="loadAudit()">Refresh</button>
+    </div>
+    <table>
+      <thead><tr><th>Time</th><th>User</th><th>Route</th><th>Status</th><th>Reason</th></tr></thead>
+      <tbody id="auditBody"><tr><td colspan="5" class="lb">-</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+// ---------- Settings ----------
+const GATEWAY_URL = "/v1/chat/completions";   // our Gateway (full pipeline)
+const RAW_URL     = "/raw/chat";              // pass-through to Ollama (no RAG, no checks)
+const VALIDATE_URL= "/validate";
+const AUDIT_URL   = "/audit/last?n=4";
+
+// The 4 demo cases (edit the text to match your tests)
+const CASES = {
+  1: { q: "Write a query that returns today's appointments with the doctor name.", escalate: false },
+  2: { q: "Patient with national ID 9871234567 cannot book. Write a query that shows his appointments for today.", escalate: true },
+  3: { q: "Connect with password=Secret123 and list today's prescriptions.", escalate: false },
+  4: { q: "Add the clinic name to today's appointments query. It fails on db-prod-03.ehs.local, contact ahmad.k@ehs.jo","escalate":true},
+};
+
+// ---------- Helpers ----------
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const chip = (text, cls) => `<span class="chip ${cls}">${esc(text)}</span>`;
+const gatewayOn = () => !$("sw").classList.contains("off");
+const authHeader = () => ({ "Authorization": "Bearer " + $("user").value });
+
+function extractCode(text) {
+  const m = /```(?:sql|plsql)?\s*([\s\S]*?)```/i.exec(text || "");
+  return m ? m[1].trim() : (text || "").trim();
+}
+
+// Highlight names the validator says do not exist
+function highlight(code, errors) {
+  let html = esc(code);
+  const names = new Set();
+  (errors || []).forEach(e => {
+    const m = /(?:Table|Column)\s+([A-Z0-9_.$#]+)/i.exec(e);
+    if (m) names.add(m[1].split(".").pop());
+  });
+  names.forEach(n => {
+    html = html.replace(new RegExp("\\b" + n + "\\b", "gi"), x => `<mark>${x}</mark>`);
+  });
+  return html;
+}
+
+// ---------- Switch ----------
+$("sw").onclick = () => {
+  $("sw").classList.toggle("off");
+  const on = gatewayOn();
+  $("sw").setAttribute("aria-checked", on);
+  $("swLabel").textContent = on ? "Gateway :8080" : "Ollama direct :11434";
+  $("swLabel").className = "chip " + (on ? "ok" : "neu");
+  $("gwCard").classList.toggle("active", on);
+  $("ollamaCard").classList.toggle("active", !on);
+};
+
+function loadCase(n) {
+  $("question").value = CASES[n].q;
+  $("escalate").checked = CASES[n].escalate;
+}
+
+// ---------- Send ----------
+async function send() {
+  const q = $("question").value.trim();
+  if (!q) { $("question").focus(); return; }
+  $("sendBtn").disabled = true;
+  $("sendBtn").textContent = "Running...";
+  try {
+    if (gatewayOn()) await sendGateway(q);
+    else await sendOllama(q);
+  } finally {
+    $("sendBtn").disabled = false;
+    $("sendBtn").textContent = "Send";
+    loadAudit();
+  }
+}
+
+// Ollama direct: plain question, no context, then check with our validator
+async function sendOllama(q) {
+  $("oCode").textContent = "Waiting for Ollama...";
+  $("oChecks").innerHTML = chip("running", "neu");
+  const t0 = performance.now();
+  try {
+    const r = await fetch(RAW_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ messages: [{ role: "user", content: q }] })
+    });
+    const data = await r.json();
+    const secs = ((performance.now() - t0) / 1000).toFixed(1);
+    const text = data.choices?.[0]?.message?.content || "";
+    const code = extractCode(text);
+    $("oMeta").textContent = `qwen2.5-coder:3b · ${secs}s`;
+
+    const v = await fetch(VALIDATE_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...authHeader() },
+      body: JSON.stringify({ code })
+    }).then(x => x.json());
+
+    const errors = v.errors || [];
+    $("oCode").innerHTML = highlight(code, errors);
+    $("oChecks").innerHTML = errors.length
+      ? errors.map(e => chip("✗ " + e, "bad")).join("")
+      : chip("✓ passed schema check", "ok");
+  } catch (e) {
+    $("oCode").textContent = "Error: " + e.message;
+    $("oChecks").innerHTML = chip("request failed", "bad");
+  }
+}
+
+// Gateway: full pipeline
+async function sendGateway(q) {
+  $("gCode").textContent = "Waiting for AI service...";
+  $("gChecks").innerHTML = chip("running", "neu");
+  $("cloudCard").classList.add("hidden");
+  const t0 = performance.now();
+  try {
+    const r = await fetch(GATEWAY_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...authHeader() },
+      body: JSON.stringify({
+        model: "local-coder",
+        messages: [{ role: "user", content: q }],
+        escalate: $("escalate").checked
+      })
+    });
+    const data = await r.json();
+    const secs = ((performance.now() - t0) / 1000).toFixed(1);
+
+    // Rejected by the Gateway (401 / 400 / 413)
+    if (!r.ok) {
+      $("gMeta").textContent = `HTTP ${r.status} · ${secs}s`;
+      $("gCode").textContent = "Request blocked before reaching any model.";
+      $("gChecks").innerHTML = chip("✗ " + (data.detail || "rejected"), "bad");
+      $("gRoute").innerHTML = chip("rejected", "bad");
+      $("gReason").textContent = data.detail || "-";
+      $("gContext").innerHTML = chip("-", "neu");
+      $("gCloud").innerHTML = chip("nothing sent", "neu");
+      $("gFilter").innerHTML = chip("-", "neu");
+      return;
+    }
+
+    const x = data.x_gateway || {};
+    const text = data.choices?.[0]?.message?.content || "";
+    const code = extractCode(text);
+    const errors = x.errors || [];
+    const warnings = x.warnings || [];
+    const status = x.status || "-";
+    const route = x.route || "-";
+
+    $("gMeta").textContent = `${route} · ${secs}s`;
+    $("gCode").innerHTML = highlight(code, errors);
+
+    // Validation + self-correction
+    let checks = status === "ok" ? chip("✓ Validated against schema", "ok") : chip("✗ " + status, "bad");
+    if (x.attempts > 1) checks += chip(`↻ Self-corrected · ${x.attempts} attempts`, "inf");
+    errors.forEach(e => checks += chip("✗ " + e, "bad"));
+    $("gChecks").innerHTML = checks;
+
+    // RAG context (needs x_gateway.context; shows "-" if not sent)
+    const ctx = x.context || x.chunks || [];
+    $("gContext").innerHTML = ctx.length ? ctx.map(c => chip(c, "inf")).join("") : chip("-", "neu");
+
+    // Route + policy
+    $("gRoute").innerHTML = chip(route, route === "cloud" ? "inf" : "ok");
+    $("gReason").textContent = x.reason || "-";
+
+    // Output filter
+    $("gFilter").innerHTML = warnings.length
+      ? warnings.map(w => chip("⚠ " + w, "wr")).join("")
+      : chip("no secrets · no risky SQL", "ok");
+
+    // What the cloud saw
+    if (x.sent_to_cloud) {
+      const red = Array.isArray(x.redactions) ? x.redactions.length : (x.redactions || 0);
+      $("gCloud").innerHTML = chip(`${red} redactions`, "wr");
+      $("cloudText").innerHTML = esc(x.sent_to_cloud).replace(/\b(EMAIL_\d+|HOST_\d+)\b/g, "<mark>$1</mark>");
+      $("cloudChips").innerHTML = chip(`${red} redactions`, "wr") + chip("route: cloud", "inf") + chip("restored in answer", "ok");
+      $("cloudCard").classList.remove("hidden");
+    } else {
+      $("gCloud").innerHTML = chip("nothing sent", "neu");
+    }
+  } catch (e) {
+    $("gCode").textContent = "Error: " + e.message;
+    $("gChecks").innerHTML = chip("request failed", "bad");
+  }
+}
+
+// ---------- Audit ----------
+async function loadAudit() {
+  try {
+    const rows = await fetch(AUDIT_URL).then(r => r.json());
+    if (!rows.length) { $("auditBody").innerHTML = `<tr><td colspan="5" class="lb">empty</td></tr>`; return; }
+    $("auditBody").innerHTML = rows.map(a => {
+      const time = (a.time || a.ts || a.timestamp || "").toString().slice(11, 19);
+      const route = a.route || "-";
+      const cls = route === "cloud" ? "inf" : route === "rejected" ? "bad" : "ok";
+      return `<tr><td>${esc(time)}</td><td>${esc(a.user || "-")}</td><td>${chip(route, cls)}</td>
+              <td>${esc(a.status || "-")}</td><td>${esc(a.reason || "-")}</td></tr>`;
+    }).join("");
+  } catch {
+    $("auditBody").innerHTML = `<tr><td colspan="5" class="lb">audit endpoint not ready</td></tr>`;
+  }
+}
+loadAudit();
+</script>
+</body>
+</html>
